@@ -3,14 +3,16 @@ window.verifyApp=async()=>{
  const ids=Array.from(document.querySelectorAll('[id]'),n=>n.id);
  check(ids.length===new Set(ids).size,'duplicate DOM ID');
  const tick=()=>new Promise(r=>setTimeout(r,120));
- const askTest=async(prompt,think)=>{
+ const askTest=async(prompt,think,ticks=600)=>{
    check(state.thinking===think,'mode');
    text.value=prompt;send();
-   for(let i=0;i<600&&generating;i++)await tick();
+   for(let i=0;i<ticks&&generating;i++)await tick();
    check(!generating,'timeout');check($('warn').hidden,'chat failed '+$('warn').innerText);
    check(thread.messages.at(-1).role==='assistant','no answer');
    return thread.messages.at(-1).content;
  };
+ check(models.length===2&&state.model===models[0].id,'model list');
+ check($('modelName').textContent==='Qwen 3.5'&&$('models').children.length===2,'model menu');
  const r1=await askTest('What is 13 times 7? Reply with just the number.',false);
  check(r1.includes('91'),'wrong answer');
  $('thinking').click();
@@ -21,15 +23,26 @@ window.verifyApp=async()=>{
  $('thinking').click();
  const r3=await askTest('Write a Python function that checks if an integer is even. Give a short explanation, then a fenced Python code block.',false);
  check(area.querySelector('pre'),'code formatting');
+ // Switch to the second model in the same chat: it has to load, answer, and keep the conversation so far.
+ $('model').click();check(!$('models').hidden,'model menu opens');
+ $('models').children[1].click();
+ check($('models').hidden&&state.model===models[1].id&&$('modelName').textContent==='Qwen4','model switch');
+ const r4=await askTest('Which programming language was that function written in? Reply with one word.',false,1500);
+ check(/python/i.test(r4),'second model lost the conversation');
+ $('thinking').click();
+ const r5=await askTest('What is 9 times 8? Reply with just the number.',true,1500);
+ check(r5.includes('72'),'second model with thinking');
+ $('thinking').click();
  const coding=thread;openThread(previous);check(thread.messages.length===4,'first history');openThread(coding);
- check(thread.messages.length===2,'new history');
+ check(thread.messages.length===6,'new history');
  check(!area.innerText.includes('<think>'),'thinking leak');
  check(!!area.querySelector('use[href="#refresh"]'),'retry icon');
  check($('retry').localName==='button','retry control');
  const restored=JSON.parse(JSON.stringify(state));
  window.receive({type:'load',state:restored});
- check(thread.messages.length===2 && state.chats.length===2,'history restore');
+ check(thread.messages.length===6 && state.chats.length===2,'history restore');
+ check(state.model===models[1].id&&$('modelName').textContent==='Qwen4','model restore');
  const node=el('div');format(node,'<img src="https://example.com">');
  check(!node.querySelector('img'),'HTML not escaped');
- return [r1,r2,r3.length,thread.messages.length].join(', ');
+ return [r1,r2,r3.length,r4,r5,thread.messages.length].join(', ');
 };

@@ -14,16 +14,41 @@ function button(label,symbol,handler,cls='icon',caption='') {
 const bridge=(op,data={})=>window.webkit.messageHandlers.local.postMessage({op,...data});
 const uid=()=>crypto.randomUUID();
 const blank=()=>({id:uid(),messages:[],draft:''});
-let state={chats:[],thinking:false}, thread=blank(), generating=null, removing=null, timer;
+let state={chats:[],thinking:false,model:''}, models=[], thread=blank(), generating=null, removing=null, timer;
 const text=$('input'), area=$('messages'), container=$('scroll');
 function notify(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3000)}
 function save(){
   const records=state.chats.map(({id,messages})=>({id,messages}));
-  bridge('save',{state:{chats:records,thinking:state.thinking}});
+  bridge('save',{state:{chats:records,thinking:state.thinking,model:state.model}});
 }
 function online(v) {
   $('status').textContent=v?'On this Mac':'Disconnected';
   $('status').className=v?'online':'error';
+}
+// The app supplies the list of models; budget is how many characters of conversation a model can take.
+const current=()=>models.find(m=>m.id===state.model)||models[0]||{id:'',label:'Qwen',badge:'',note:'',budget:29000};
+function showModel(){
+  const chosen=current();
+  $('modelName').textContent=chosen.label;$('modelBadge').textContent=chosen.badge;
+  const list=$('models');list.replaceChildren();
+  for(const m of models){
+    const option=el('button','option'+(m.id===chosen.id?' selected':''));
+    option.setAttribute('role','menuitemradio');option.setAttribute('aria-checked',String(m.id===chosen.id));
+    const name=el('span','title',m.label);name.append(el('span','badge',m.badge));
+    option.append(icon('check'),name,el('span','note',m.note));
+    option.onclick=()=>{modelMenu(false);chooseModel(m.id)};
+    list.append(option);
+  }
+}
+function modelMenu(open=$('models').hidden){
+  $('models').hidden=!open;$('model').setAttribute('aria-expanded',String(open));
+}
+function chooseModel(id){
+  if(id===state.model||!models.some(m=>m.id===id))return;
+  if(generating)stop();
+  state.model=id;save();showModel();warn();
+  $('status').textContent='Loading '+current().label+'…';$('status').className='';
+  bridge('select',{model:id});text.focus();
 }
 function warn(s=''){
   $('warn').hidden=!s;$('warn').querySelector('span').textContent=s;
@@ -144,7 +169,7 @@ function panel(show=document.body.classList.contains('folded')){
 function send(){
   if(generating){stop();return}
   const content=text.value.trim();if(!content)return;
-  if(content.length>29000){notify('Send a shorter message or split your code into parts.');return}
+  if(content.length>current().budget){notify('Send a shorter message or split your code into parts.');return}
   thread.messages.push({role:'user',content});thread.draft='';text.value='';
   state.chats=[thread,...state.chats.filter(t=>t.id!==thread.id)];
   save();ask();
@@ -152,13 +177,13 @@ function send(){
 function ask(){
   warn();generating={id:uid(),think:state.thinking,text:''};
   render();text.focus();
-  let budget=29000, messages=[];
+  let budget=current().budget, messages=[];
   for(const m of thread.messages.slice().reverse()){
     if(m.content.length>budget)break;
     budget-=m.content.length;messages.unshift({role:m.role,content:m.content});
   }
   if(messages[0]?.role==='assistant')messages.shift();
-  bridge('ask',{id:generating.id,thinking:generating.think,messages});
+  bridge('ask',{id:generating.id,thinking:generating.think,model:state.model,messages});
 }
 function regenerate(){
   if(generating)return;
@@ -177,16 +202,22 @@ function stop(){if(generating){bridge('cancel');finish(true)}}
 window.receive=e=>{
   if(e.type==='load'){
     if(Array.isArray(e.state?.chats))state=e.state;
+    if(Array.isArray(e.models))models=e.models;
+    state.model=e.model||(models.some(m=>m.id===state.model)?state.model:models[0]?.id)||'';
+    showModel();
     thinking(state.thinking===true);
     panel(innerWidth>=760);
     openThread(state.chats[0]||blank());return;
   }
+  // Answers about a model that is no longer the chosen one arrive late and are ignored.
+  if((e.type==='ready'||e.type==='unavailable')&&e.model&&e.model!==state.model)return;
   if(e.type==='ready'){online(true);if(!generating&&thread.messages.at(-1)?.role!=='user')warn();return}
   if(e.type==='unavailable'){online(false);warn(e.error);return}
   if(e.type==='saveError'){notify('Unable to save chat history on this Mac.');return}
   if(e.type==='new'){newChat();return}
   if(e.type==='panel'){panel();return}
   if(e.type==='toggle'){switchThinking();return}
+  if(e.type==='model'){chooseModel(e.id);return}
   if(!generating||generating.id!==e.id)return;
   if(e.type==='part'){
     online(true);
@@ -212,6 +243,8 @@ $('remove').onclick=()=>{
   removing=null;save();
 };
 $('fresh').onclick=$('newMini').onclick=newChat;
+$('model').onclick=()=>modelMenu();
+document.addEventListener('click',e=>{if(!e.target.closest('.picker'))modelMenu(false)});
 $('fold').onclick=()=>panel();
 $('thinking').onclick=switchThinking;
 $('submit').onclick=send;
@@ -224,6 +257,9 @@ text.onkeydown=e=>{
     e.preventDefault();if(!generating)send();
   }
 };
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('confirm').open)stop()});
+window.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||$('confirm').open)return;
+  if(!$('models').hidden)modelMenu(false);else stop();
+});
 window.addEventListener('resize',sizeInput);
 bridge('ready');

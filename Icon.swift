@@ -1,5 +1,5 @@
 import AppKit
-let dir = URL(fileURLWithPath: "work/qchat/QwenChat.iconset")
+let dir = URL(fileURLWithPath: "QwenChat.iconset")
 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 for n in [16,32,128,256,512] {
   for scale in 1...2 {

@@ -16,6 +16,7 @@
 <symbol id="panel" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 4v16"/></symbol>
 <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15.5 5V4.5A2.5 2.5 0 0 0 13 2H5a3 3 0 0 0-3 3v8a2.5 2.5 0 0 0 2.5 2.5H5"/></symbol>
 <symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="delete" viewBox="0 0 24 24"><path d="M3 6h18M9 3h6M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7M14 10v7"/></symbol>
 <symbol id="send" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6" stroke-width="2.3"/></symbol>
 <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" fill="currentColor" rx="2" stroke="none"/></symbol>
@@ -35,7 +36,10 @@
 <main class="start" id="main">
 <header>
 <button id="fold" class="icon" title="Toggle sidebar" aria-label="Toggle sidebar"><svg><use href="#panel"/></svg></button>
-<div class="model">Qwen 3.5 <span>9B</span></div>
+<div class="picker">
+<button id="model" aria-haspopup="menu" aria-expanded="false" title="Choose a model"><span id="modelName">Qwen 3.5</span><span id="modelBadge" class="badge">9B</span><svg><use href="#chevron"/></svg></button>
+<div id="models" role="menu" aria-label="Models" hidden></div>
+</div>
 <div id="status" role="status">Connecting</div>
 <button id="newMini" class="icon" aria-label="New chat" title="New chat (⌘N)"><svg><use href="#plus"/></svg></button>
 </header>
