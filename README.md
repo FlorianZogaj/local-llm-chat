@@ -2,6 +2,8 @@
 
 A small Mac chat app for language models that run on this Mac. It works with no internet connection: the app blocks all network access except to model servers on the Mac itself, and chats are saved locally.
 
+This is an unofficial personal project. It is not affiliated with or endorsed by Alibaba or the Qwen team; it only runs their openly released models on your own machine.
+
 ![A conversation in Qwen Chat](conversation.png)
 
 ## Models
@@ -65,3 +67,7 @@ This builds `Test.app`, opens it, asks both models a few questions, switches bet
 - `index.html`, `app.js`, `app.css`: the interface, shown in a web view.
 - `test.js`: the self-test, added to the interface only in test builds.
 - `Icon.swift`: draws the app icon into `QwenChat.iconset`.
+
+## License
+
+[MIT](LICENSE). The models are not part of this repository and come with their own licenses.
