@@ -1,0 +1,35 @@
+window.verifyApp=async()=>{
+ const check=(value,label)=>{if(!value)throw new Error(label)};
+ const ids=Array.from(document.querySelectorAll('[id]'),n=>n.id);
+ check(ids.length===new Set(ids).size,'duplicate DOM ID');
+ const tick=()=>new Promise(r=>setTimeout(r,120));
+ const askTest=async(prompt,think)=>{
+   check(state.thinking===think,'mode');
+   text.value=prompt;send();
+   for(let i=0;i<600&&generating;i++)await tick();
+   check(!generating,'timeout');check($('warn').hidden,'chat failed '+$('warn').innerText);
+   check(thread.messages.at(-1).role==='assistant','no answer');
+   return thread.messages.at(-1).content;
+ };
+ const r1=await askTest('What is 13 times 7? Reply with just the number.',false);
+ check(r1.includes('91'),'wrong answer');
+ $('thinking').click();
+ const r2=await askTest('Add 4 to your previous answer. Respond with the number alone.',true);
+ check(r2.includes('95'),'missing context');
+ const previous=thread;
+ newChat();check(thread.messages.length===0,'new chat');
+ $('thinking').click();
+ const r3=await askTest('Write a Python function that checks if an integer is even. Give a short explanation, then a fenced Python code block.',false);
+ check(area.querySelector('pre'),'code formatting');
+ const coding=thread;openThread(previous);check(thread.messages.length===4,'first history');openThread(coding);
+ check(thread.messages.length===2,'new history');
+ check(!area.innerText.includes('<think>'),'thinking leak');
+ check(!!area.querySelector('use[href="#refresh"]'),'retry icon');
+ check($('retry').localName==='button','retry control');
+ const restored=JSON.parse(JSON.stringify(state));
+ window.receive({type:'load',state:restored});
+ check(thread.messages.length===2 && state.chats.length===2,'history restore');
+ const node=el('div');format(node,'<img src="https://example.com">');
+ check(!node.querySelector('img'),'HTML not escaped');
+ return [r1,r2,r3.length,thread.messages.length].join(', ');
+};

@@ -1,0 +1,12 @@
+# Build outputs
+build/
+Test.app/
+compilecheck
+icon
+.swiftcache/
+
+# Chat history written by the test build
+test-store/
+
+# macOS
+.DS_Store
